@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Inventario</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide-react@latest/dist/lucide-react.js"></script>
+
+    <style>
+        /* Estilo base con la fuente Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* gray-50 */
+        }
+        /* Estilo para transiciones suaves */
+        .view {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        /* Estilos para el cargador */
+        .loader {
+            border: 4px solid #f3f3f3; /* Light grey */
+            border-top: 4px solid #3498db; /* Blue */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Contenedor principal de la aplicación -->
+    <div id="app-container">
+
+        <!-- Vista de Carga Inicial -->
+        <div id="loading-view" class="h-screen flex flex-col justify-center items-center">
+            <div class="loader"></div>
+            <p class="mt-4 text-gray-600">Cargando aplicación...</p>
+        </div>
+
+        <!-- Vista de Autenticación (Login/Registro) -->
+        <div id="auth-view" class="view min-h-screen flex items-center justify-center bg-gray-100">
+            <div class="w-full max-w-md bg-white rounded-lg shadow-md p-8">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-gray-800">Gestión de Inventario</h1>
+                    <p class="text-gray-500">Inicia sesión o regístrate para continuar</p>
+                </div>
+                
+                <!-- Formulario de Login -->
+                <form id="login-form" class="">
+                    <h2 class="text-2xl font-semibold mb-4 text-center">Iniciar Sesión</h2>
+                    <div class="mb-4">
+                        <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                        <input type="email" id="login-email" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+                        <input type="password" id="login-password" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                        Entrar
+                    </button>
+                    <p class="text-center text-sm mt-4">
+                        ¿No tienes una cuenta? <a href="#" id="show-register-link" class="font-medium text-indigo-600 hover:text-indigo-500">Regístrate</a>
+                    </p>
+                </form>
+
+                <!-- Formulario de Registro -->
+                <form id="register-form" class="hidden">
+                    <h2 class="text-2xl font-semibold mb-4 text-center">Crear Cuenta</h2>
+                    <div class="mb-4">
+                        <label for="register-name" class="block text-sm font-medium text-gray-700 mb-1">Nombre Completo</label>
+                        <input type="text" id="register-name" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="register-email" class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                        <input type="email" id="register-email" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="register-password" class="block text-sm font-medium text-gray-700 mb-1">Contraseña</p>
+                        <input type="password" id="register-password" required minlength="6" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                        Registrar
+                    </button>
+                    <p class="text-center text-sm mt-4">
+                        ¿Ya tienes una cuenta? <a href="#" id="show-login-link" class="font-medium text-indigo-600 hover:text-indigo-500">Inicia Sesión</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Contenido Principal de la App (cuando está logueado) -->
+        <div id="main-content" class="view">
+            <!-- Barra de Navegación -->
+            <nav class="bg-white shadow-md">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex items-center justify-between h-16">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 text-indigo-600 font-bold text-xl">
+                                inventario JorMa
+                            </div>
+                            <div class="hidden md:block">
+                                <div class="ml-10 flex items-baseline space-x-4">
+                                    <a href="#" class="nav-link bg-indigo-100 text-indigo-700 px-3 py-2 rounded-md text-sm font-medium" data-view="dashboard-view">Dashboard</a>
+                                    <a href="#" class="nav-link text-gray-500 hover:bg-gray-100 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium" data-view="products-view">Productos</a>
+                                    <a href="#" class="nav-link text-gray-500 hover:bg-gray-100 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium" data-view="history-view">Historial</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="hidden md:block">
+                            <div class="ml-4 flex items-center md:ml-6">
+                                <span id="user-email-display" class="text-sm text-gray-600 mr-4"></span>
+                                <button id="logout-button" class="bg-red-500 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-red-600">
+                                    Cerrar Sesión
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <main>
+                <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+                    <!-- Vista Dashboard -->
+                    <div id="dashboard-view" class="page-view">
+                        <h1 class="text-3xl font-bold text-gray-900 mb-6">Dashboard</h1>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-lg shadow">
+                                <h3 class="text-lg font-medium text-gray-500">Total de Productos (SKUs)</h3>
+                                <p id="total-products" class="mt-1 text-4xl font-bold text-indigo-600">0</p>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg shadow">
+                                <h3 class="text-lg font-medium text-gray-500">Items con Bajo Stock</h3>
+                                <p id="low-stock-items" class="mt-1 text-4xl font-bold text-amber-600">0</p>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg shadow">
+                                <h3 class="text-lg font-medium text-gray-500">Valor Total del Inventario</h3>
+                                <p id="total-inventory-value" class="mt-1 text-4xl font-bold text-green-600">$0.00</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vista Productos -->
+                    <div id="products-view" class="page-view" style="display:none;">
+                        <div class="flex justify-between items-center mb-6">
+                            <h1 class="text-3xl font-bold text-gray-900">Gestión de Productos</h1>
+                            <button id="add-product-button" class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                Agregar Producto
+                            </button>
+                        </div>
+                        <div class="bg-white shadow rounded-lg overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SKU</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha Caducidad</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="products-table-body" class="bg-white divide-y divide-gray-200">
+                                    <!-- Las filas de productos se insertarán aquí -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Vista Historial -->
+                    <div id="history-view" class="page-view" style="display:none;">
+                        <h1 class="text-3xl font-bold text-gray-900 mb-6">Historial de Movimientos</h1>
+                        <div class="bg-white shadow rounded-lg overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Producto (SKU)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cantidad</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Responsable</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-table-body" class="bg-white divide-y divide-gray-200">
+                                    <!-- Las filas de historial se insertarán aquí -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal para Agregar/Editar Producto -->
+    <div id="product-modal" class="fixed z-10 inset-0 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form id="product-form">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">Agregar Producto</h3>
+                        <input type="hidden" id="product-id">
+                        <div class="mt-4 grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-4">
+                            <div class="sm:col-span-2">
+                                <label for="product-sku" class="block text-sm font-medium text-gray-700">Código (SKU)</label>
+                                <input type="text" id="product-sku" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="product-name" class="block text-sm font-medium text-gray-700">Nombre del Producto</label>
+                                <input type="text" id="product-name" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label for="product-price" class="block text-sm font-medium text-gray-700">Precio</label>
+                                <input type="number" id="product-price" required min="0" step="0.01" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label for="product-stock" class="block text-sm font-medium text-gray-700">Stock Inicial</label>
+                                <input type="number" id="product-stock" required min="0" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                             <div>
+                                <label for="product-min-stock" class="block text-sm font-medium text-gray-700">Stock Mínimo</label>
+                                <input type="number" id="product-min-stock" required min="0" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                             <div>
+                                <label for="product-expiration-date" class="block text-sm font-medium text-gray-700">Fecha de Caducidad</label>
+                                <input type="date" id="product-expiration-date" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">Guardar</button>
+                        <button type="button" id="cancel-product-modal" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para Mensajes/Alertas -->
+    <div id="alert-modal" class="fixed z-20 inset-0 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen">
+             <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+            <div class="bg-white rounded-lg shadow-xl transform transition-all sm:max-w-sm sm:w-full p-6 text-left">
+                <h3 id="alert-title" class="text-lg font-medium text-gray-900"></h3>
+                <p id="alert-message" class="mt-2 text-sm text-gray-600"></p>
+                <div class="mt-4">
+                    <button id="alert-ok-button" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Confirmación -->
+    <div id="confirm-modal" class="fixed z-20 inset-0 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen">
+             <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+            <div class="bg-white rounded-lg shadow-xl transform transition-all sm:max-w-lg sm:w-full p-6 text-left">
+                <h3 id="confirm-title" class="text-lg font-medium text-gray-900"></h3>
+                <p id="confirm-message" class="mt-2 text-sm text-gray-600"></p>
+                <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+                    <button id="confirm-ok-button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none sm:col-start-2 sm:text-sm">Confirmar</button>
+                    <button id="confirm-cancel-button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:col-start-1 sm:text-sm">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Importar funciones de Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged,
+            signInAnonymously,
+            signInWithCustomToken
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            doc, 
+            getDoc,
+            setDoc, 
+            deleteDoc, 
+            onSnapshot,
+            query,
+            serverTimestamp,
+            orderBy
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- CONFIGURACIÓN E INICIALIZACIÓN ---
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB7EMKWF2Nhs_SCWJH2kQ2xMJyy_3RV1hk",
+            authDomain: "inventariojorma.firebaseapp.com",
+            projectId: "inventariojorma",
+            storageBucket: "inventariojorma.firebasestorage.app",
+            messagingSenderId: "561963694601",
+            appId: "1:561963694601:web:57e02992684211b96f16d8"
+        };
+        
+        const appId = 'inventariojorma'; // Usar el project ID directamente para consistencia.
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let productsUnsubscribe = null;
+        let movementsUnsubscribe = null;
+
+        // --- LÓGICA DE AUTENTICACIÓN ---
+
+        onAuthStateChanged(auth, async (user) => {
+            const loadingView = document.getElementById('loading-view');
+            loadingView.style.display = 'none';
+
+            if (user) {
+                // Usuario está logueado
+                currentUser = user;
+                document.getElementById('user-email-display').textContent = user.email;
+                showView('main-content');
+                navigateTo('dashboard-view');
+                
+                // Iniciar listeners de la base de datos
+                listenToProducts();
+                listenToMovements();
+
+            } else {
+                // Usuario no está logueado
+                currentUser = null;
+                showView('auth-view');
+                if (productsUnsubscribe) productsUnsubscribe();
+                if (movementsUnsubscribe) movementsUnsubscribe();
+            }
+        });
+
+        // Registro de usuario
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                showAlert("Registro Exitoso", `Bienvenido, ${name}. Ahora puedes iniciar sesión.`);
+                showLoginForm();
+            } catch (error) {
+                console.error("Error en el registro:", error);
+                showAlert("Error de Registro", getFirebaseErrorMessage(error));
+            }
+        });
+
+        // Inicio de sesión
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                console.error("Error en el inicio de sesión:", error);
+                showAlert("Error de Inicio de Sesión", getFirebaseErrorMessage(error));
+            }
+        });
+
+        // Cerrar sesión
+        document.getElementById('logout-button').addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+                showAlert("Error", "No se pudo cerrar la sesión.");
+            }
+        });
+        
+        // --- LÓGICA DE FIRESTORE (CRUD Y LISTENERS) ---
+        
+        function getCollectionPath(collectionName) {
+            if (!currentUser) throw new Error("Usuario no autenticado.");
+            return `artifacts/${appId}/users/${currentUser.uid}/${collectionName}`;
+        }
+
+        // Escuchar cambios en productos en tiempo real
+        function listenToProducts() {
+            if (productsUnsubscribe) productsUnsubscribe();
+            const productsCollection = collection(db, getCollectionPath('products'));
+            const q = query(productsCollection, orderBy("nombre"));
+            productsUnsubscribe = onSnapshot(q, (snapshot) => {
+                const products = [];
+                snapshot.forEach(doc => {
+                    products.push({ id: doc.id, ...doc.data() });
+                });
+                renderProductsTable(products);
+                updateDashboard(products);
+            }, (error) => {
+                console.error("Error al escuchar productos:", error);
+                showAlert("Error de Base de Datos", "No se pudieron cargar los productos.");
+            });
+        }
+        
+        // Escuchar cambios en historial en tiempo real
+        function listenToMovements() {
+             if (movementsUnsubscribe) movementsUnsubscribe();
+             const movementsCollection = collection(db, getCollectionPath('movements'));
+             const q = query(movementsCollection, orderBy("fecha", "desc"));
+             movementsUnsubscribe = onSnapshot(q, (snapshot) => {
+                const movements = [];
+                snapshot.forEach(doc => {
+                    movements.push({ id: doc.id, ...doc.data() });
+                });
+                renderMovementsTable(movements);
+             }, (error) => {
+                console.error("Error al escuchar movimientos:", error);
+                showAlert("Error de Base de Datos", "No se pudo cargar el historial.");
+             });
+        }
+
+        // Guardar o actualizar un producto
+        document.getElementById('product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const productId = document.getElementById('product-id').value;
+            const productData = {
+                sku: document.getElementById('product-sku').value,
+                nombre: document.getElementById('product-name').value,
+                precio: parseFloat(document.getElementById('product-price').value),
+                stock: parseInt(document.getElementById('product-stock').value),
+                stockMinimo: parseInt(document.getElementById('product-min-stock').value),
+                fechaCaducidad: document.getElementById('product-expiration-date').value
+            };
+
+            try {
+                if (productId) { // Actualizar
+                    const productRef = doc(db, getCollectionPath('products'), productId);
+                    const docSnap = await getDoc(productRef);
+                    const stockPrevio = docSnap.exists() ? docSnap.data().stock : 0;
+                    
+                    await setDoc(productRef, { ...productData, fechaActualizacion: serverTimestamp() }, { merge: true });
+
+                    if (productData.stock !== stockPrevio) {
+                        const cantidad = productData.stock - stockPrevio;
+                        await addMovement(productId, productData.sku, cantidad > 0 ? 'entrada' : 'salida', Math.abs(cantidad));
+                    }
+                    showAlert("Éxito", "Producto actualizado correctamente.");
+                } else { // Crear
+                    const docRef = await addDoc(collection(db, getCollectionPath('products')), {
+                        ...productData,
+                        fechaCreacion: serverTimestamp(),
+                        fechaActualizacion: serverTimestamp()
+                    });
+                    await addMovement(docRef.id, productData.sku, 'entrada', productData.stock);
+                    showAlert("Éxito", "Producto agregado correctamente.");
+                }
+                closeProductModal();
+            } catch (error) {
+                console.error("Error al guardar producto:", error);
+                showAlert("Error", "No se pudo guardar el producto.");
+            }
+        });
+        
+        // Eliminar un producto
+        async function deleteProduct(productId, sku) {
+            showConfirm(
+                'Confirmar Eliminación',
+                `¿Estás seguro de que quieres eliminar el producto con SKU: ${sku}? Esta acción no se puede deshacer.`,
+                async () => {
+                    try {
+                        await deleteDoc(doc(db, getCollectionPath('products'), productId));
+                        showAlert("Éxito", "Producto eliminado.");
+                    } catch (error) {
+                        console.error("Error al eliminar producto:", error);
+                        showAlert("Error", "No se pudo eliminar el producto.");
+                    }
+                }
+            );
+        }
+
+        // Añadir un movimiento al historial
+        async function addMovement(productId, productSku, type, quantity) {
+            try {
+                const productRef = doc(db, getCollectionPath('products'), productId);
+                const docSnap = await getDoc(productRef);
+                if (!docSnap.exists()) return;
+                
+                const productData = docSnap.data();
+                const stockPrevio = type === 'entrada' ? productData.stock - quantity : productData.stock + quantity;
+
+                await addDoc(collection(db, getCollectionPath('movements')), {
+                    idProducto: productId,
+                    productoSku: productSku,
+                    tipo: type,
+                    cantidad: quantity,
+                    stockPrevio: stockPrevio,
+                    stockNuevo: productData.stock,
+                    fecha: serverTimestamp(),
+                    responsable: currentUser.email
+                });
+            } catch (error) {
+                console.error("Error al registrar movimiento:", error);
+            }
+        }
+
+        // --- RENDERIZADO Y MANIPULACIÓN DEL DOM ---
+
+        function renderProductsTable(products) {
+            const tbody = document.getElementById('products-table-body');
+            tbody.innerHTML = '';
+            if (products.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">No hay productos en el inventario.</td></tr>`;
+                return;
+            }
+            products.forEach(p => {
+                const stockColor = p.stock <= p.stockMinimo ? 'text-red-600 font-bold' : 'text-gray-900';
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const expirationDate = p.fechaCaducidad ? new Date(p.fechaCaducidad + 'T00:00:00') : null;
+                let dateColor = 'text-gray-700';
+                let dateText = p.fechaCaducidad || 'N/A';
+
+                if (expirationDate) {
+                    const timeDiff = expirationDate.getTime() - today.getTime();
+                    const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+
+                    if (dayDiff < 0) {
+                        dateColor = 'text-red-600 font-bold';
+                        dateText = `${p.fechaCaducidad} (Vencido)`;
+                    } else if (dayDiff <= 7) {
+                        dateColor = 'text-amber-600 font-semibold';
+                    }
+                }
+
+                const row = `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${p.sku}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${p.nombre}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">$${p.precio.toFixed(2)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm ${stockColor}">${p.stock}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm ${dateColor}">${dateText}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button class="edit-btn text-indigo-600 hover:text-indigo-900 mr-3" data-id="${p.id}">Editar</button>
+                            <button class="delete-btn text-red-600 hover:text-red-900" data-id="${p.id}" data-sku="${p.sku}">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+            
+            tbody.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', (e) => openEditProductModal(e.target.dataset.id)));
+            tbody.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', (e) => deleteProduct(e.target.dataset.id, e.target.dataset.sku)));
+        }
+        
+        function renderMovementsTable(movements) {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+             if (movements.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">No hay movimientos registrados.</td></tr>`;
+                return;
+            }
+            movements.forEach(m => {
+                const typeClass = m.tipo === 'entrada' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                const row = `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${m.fecha ? m.fecha.toDate().toLocaleString() : '...'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${m.productoSku}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${typeClass}">
+                                ${m.tipo}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${m.cantidad}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${m.responsable}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+        
+        function updateDashboard(products) {
+            const totalProducts = products.length;
+            const lowStockItems = products.filter(p => p.stock <= p.stockMinimo).length;
+            const totalValue = products.reduce((sum, p) => sum + (p.precio * p.stock), 0);
+
+            document.getElementById('total-products').textContent = totalProducts;
+            document.getElementById('low-stock-items').textContent = lowStockItems;
+            document.getElementById('total-inventory-value').textContent = `$${totalValue.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+        
+        // --- MANEJO DE VISTAS Y MODALES ---
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+            document.getElementById(viewId).style.display = 'block';
+        }
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page-view').forEach(p => p.style.display = 'none');
+            document.getElementById(pageId).style.display = 'block';
+            
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('bg-indigo-100', 'text-indigo-700');
+                link.classList.add('text-gray-500', 'hover:bg-gray-100');
+                if (link.dataset.view === pageId) {
+                    link.classList.add('bg-indigo-100', 'text-indigo-700');
+                    link.classList.remove('text-gray-500', 'hover:bg-gray-100');
+                }
+            });
+        }
+        
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                navigateTo(e.target.dataset.view);
+            });
+        });
+
+        function showLoginForm() {
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+        }
+
+        function showRegisterForm() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+        }
+        
+        document.getElementById('show-register-link').addEventListener('click', (e) => { e.preventDefault(); showRegisterForm(); });
+        document.getElementById('show-login-link').addEventListener('click', (e) => { e.preventDefault(); showLoginForm(); });
+
+        function openProductModal() {
+            document.getElementById('product-form').reset();
+            document.getElementById('product-id').value = '';
+            document.getElementById('modal-title').textContent = 'Agregar Nuevo Producto';
+            document.getElementById('product-modal').classList.remove('hidden');
+        }
+
+        async function openEditProductModal(productId) {
+            try {
+                const productRef = doc(db, getCollectionPath('products'), productId);
+                const docSnap = await getDoc(productRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('product-id').value = productId;
+                    document.getElementById('product-sku').value = data.sku;
+                    document.getElementById('product-name').value = data.nombre;
+                    document.getElementById('product-price').value = data.precio;
+                    document.getElementById('product-stock').value = data.stock;
+                    document.getElementById('product-min-stock').value = data.stockMinimo;
+                    document.getElementById('product-expiration-date').value = data.fechaCaducidad || '';
+                    document.getElementById('modal-title').textContent = 'Editar Producto';
+                    document.getElementById('product-modal').classList.remove('hidden');
+                }
+            } catch (error) {
+                showAlert("Error", "No se pudo cargar la información del producto.");
+            }
+        }
+        
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+        
+        document.getElementById('add-product-button').addEventListener('click', openProductModal);
+        document.getElementById('cancel-product-modal').addEventListener('click', closeProductModal);
+        
+        function showAlert(title, message) {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('alert-modal').classList.remove('hidden');
+        }
+        
+        document.getElementById('alert-ok-button').addEventListener('click', () => {
+            document.getElementById('alert-modal').classList.add('hidden');
+        });
+
+        // --- Lógica para Modal de Confirmación ---
+        function showConfirm(title, message, onConfirm) {
+            const confirmModal = document.getElementById('confirm-modal');
+            const confirmTitle = document.getElementById('confirm-title');
+            const confirmMessage = document.getElementById('confirm-message');
+            const confirmOkButton = document.getElementById('confirm-ok-button');
+            const confirmCancelButton = document.getElementById('confirm-cancel-button');
+
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+
+            const newOkButton = confirmOkButton.cloneNode(true);
+            confirmOkButton.parentNode.replaceChild(newOkButton, confirmOkButton);
+            
+            const closeConfirmModal = () => confirmModal.classList.add('hidden');
+
+            newOkButton.addEventListener('click', () => {
+                onConfirm();
+                closeConfirmModal();
+            });
+
+            confirmCancelButton.addEventListener('click', closeConfirmModal, { once: true });
+            
+            confirmModal.classList.remove('hidden');
+        }
+
+        function getFirebaseErrorMessage(error) {
+            switch (error.code) {
+                case 'auth/api-key-not-valid':
+                    return 'La clave API de Firebase no es válida. Asegúrate de que la configuración de tu proyecto sea correcta.';
+                case 'auth/operation-not-allowed':
+                    return 'La autenticación por Correo/Contraseña no está habilitada. Ve a tu Consola de Firebase > Authentication > Sign-in method y activa este proveedor.';
+                case 'auth/user-not-found':
+                    return 'No se encontró ningún usuario con ese correo electrónico.';
+                case 'auth/wrong-password':
+                    return 'La contraseña es incorrecta.';
+                case 'auth/email-already-in-use':
+                    return 'Este correo electrónico ya está registrado.';
+                case 'auth/weak-password':
+                    return 'La contraseña debe tener al menos 6 caracteres.';
+                default:
+                    return 'Ocurrió un error inesperado. Por favor, inténtalo de nuevo.';
+            }
+        }
+
+        // --- INICIO DE LA APLICACIÓN ---
+        // onAuthStateChanged se encarga de mostrar la vista correcta al cargar.
+
+    </script>
+</body>
+</html>
